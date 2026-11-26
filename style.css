@@ -196,3 +196,4 @@ body::before,body::after{display:none}
 .rl p{font:400 clamp(46px,13vw,68px)/1.2 'Great Vibes','Brush Script MT',cursive;letter-spacing:0;color:#3a1f0d;-webkit-text-stroke:.7px #3a1f0d;max-width:8.5em;padding:50px 34px;border-radius:0;background:radial-gradient(ellipse at center,rgba(252,246,236,.94) 38%,rgba(252,246,236,0) 72%);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-shadow:none}
 .rl p{font:400 clamp(42px,11.5vw,60px)/1.15 'Great Vibes','Brush Script MT',cursive!important;font-style:normal;font-weight:400;-webkit-text-stroke:0;color:#3a1f0d;text-shadow:0 1px 10px rgba(252,246,236,.9)}
 .rl p{background:rgba(252,246,236,.9);border-radius:2px;padding:38px 34px;max-width:9em;box-shadow:0 0 10px 6px rgba(252,246,236,.75)}
+.lb.s.z{animation-delay:2.8s}

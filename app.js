@@ -77,6 +77,7 @@ document.getElementById("lb").onclick=function(e){
 Array.from(w).forEach(function(c){var s=document.createElement("span");s.textContent=c;s.style.animationDelay=(.4+n*.08)+"s";n++;W.appendChild(s)});
 el.appendChild(W);el.appendChild(document.createTextNode(" "))});
 document.getElementById("goLily").onclick=function(){showBack(true);var L=document.getElementById("landing");L.classList.add("out");setTimeout(function(){L.style.display="none"},950)};
+document.getElementById("pbooth").onclick=function(){showBack(true);PB.open()};
 document.getElementById("which").onclick=function(){if(document.getElementById("whichFrame"))return;showBack(true);var f=document.createElement("iframe");f.id="whichFrame";f.title="Which one is it?";f.style.cssText="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:8;opacity:0;transition:opacity .7s;background:#3b1a5a";f.src="which.html";document.body.appendChild(f);requestAnimationFrame(function(){requestAnimationFrame(function(){f.style.opacity=1})})};
 })();
 function fitHello(){var e=document.getElementById("hello"),c=e.parentNode;if(!c.clientWidth)return;var cs=getComputedStyle(c),av=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);e.style.fontSize="54px";var w=e.offsetWidth;if(w>av)e.style.fontSize=Math.floor(54*av/w*.97)+"px"}
@@ -85,7 +86,7 @@ fitHello();window.addEventListener("resize",fitHello);if(document.fonts&&documen
 
 function showBack(on){document.getElementById("back").classList.toggle("on",on)}
 document.getElementById("back").onclick=function(){
-["whichFrame","remScr"].forEach(function(k){var f=document.getElementById(k);if(f)f.remove()});clearTimeout(remT);if(AUD){AUD.pause();AUD.currentTime=0}
+if(window.PB)PB.stop();["whichFrame","remScr"].forEach(function(k){var f=document.getElementById(k);if(f)f.remove()});clearTimeout(remT);if(AUD){AUD.pause();AUD.currentTime=0}
 var B=document.getElementById("bloom");B.style.display="none";B.classList.remove("fade","veil");B.innerHTML="";
 document.getElementById("home").classList.remove("show");
 entered="";busy=false;render();
