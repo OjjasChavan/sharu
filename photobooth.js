@@ -5,13 +5,13 @@
 (function () {
   var PB = window.PB = {
     cfg: {
-      audio: window.PB_AUDIO || "assets/audio/mistletoe.mp3",
+      audio: window.PB_AUDIO || "last-christmas-audio.mp3",
       beat: 1.6,
       poses: ["Big smile", "Look at the mistletoe", "Blow a kiss", "Cheek kiss", "Silly face", "Heart hands", "Forehead touch", "Final cheesy smile"]
     }
   };
   var SHOTS = 8, PER = 4, PW = 464, PH = 560;
-  var st = { stream: null, audio: null, ac: null, shots: [], strips: [], running: false, token: 0, blobP: null, demo: false, mode: "camera", imgs: [] };
+  var st = { stream: null, audio: null, ac: null, shots: [], strips: [], running: false, token: 0, blobP: null, demo: false, mode: "camera", imgs: [], want: false, fade: null };
   var root = null;
 
   var STAR = '<svg viewBox="-50 -50 100 100" width="1em" height="1em" fill="currentColor"><polygon points="0,-46 13,-16 45,-14 20,8 28,40 0,22 -28,40 -20,8 -45,-14 -13,-16"/></svg>';
@@ -65,29 +65,51 @@
 #pbScr .pbact button.o{background:transparent;color:#141210}
 #pbScr .pbact button.u{border:0;background:none;color:#141210;padding:10px 6px;border-bottom:3px solid #141210;border-radius:0;margin-left:6px}
 #pbScr .pbact button:active{transform:scale(.95)}
-#pbScr .mach{position:relative;margin:26px auto 0;width:34em;height:65.8em;font-size:calc(min(86vw,400px)/34)}
-#pbScr .mach .mt{background:repeating-linear-gradient(90deg,rgba(255,255,255,.38) 0 .14em,rgba(0,0,0,.035) .14em .28em),linear-gradient(#eceff1,#cfd3d8 55%,#b5bac0);box-shadow:0 .5em 1em rgba(60,40,20,.28),inset 0 .12em 0 #fff,inset 0 -.12em .2em rgba(0,0,0,.18)}
+#pbScr .mach{position:relative;margin:26px auto 3.2em;width:34em;height:65.8em;font-size:calc(min(86vw,400px)/34)}
+#pbScr .mach::after{content:"";position:absolute;left:1.5em;right:1.5em;top:65.2em;height:2.8em;border-radius:50%;background:radial-gradient(ellipse at center,rgba(50,35,20,.42),rgba(50,35,20,0) 70%);filter:blur(.35em);z-index:0}
+#pbScr .mach .mt{background:linear-gradient(90deg,rgba(0,0,0,.15),rgba(0,0,0,0) 9%,rgba(255,255,255,.2) 30%,rgba(0,0,0,0) 56%,rgba(0,0,0,.06) 90%,rgba(0,0,0,.17)),repeating-linear-gradient(90deg,rgba(255,255,255,.34) 0 .11em,rgba(0,0,0,.03) .11em .22em),linear-gradient(#f4f6f8,#d6dade 42%,#c3c8ce 70%,#b2b8be);box-shadow:0 .8em 1.4em rgba(50,35,20,.3),0 .15em 0 #9aa0a6,inset 0 .14em 0 rgba(255,255,255,.95),inset 0 -.25em .35em rgba(0,0,0,.22)}
 #pbScr .mach .head{position:absolute;left:0;top:0;width:34em;height:7.2em;border-radius:1em;z-index:1}
-#pbScr .mach .head span{position:absolute;left:2.9em;top:3.5em;font-size:1.15em;font-weight:500;color:#8c9299;text-shadow:0 .08em 0 #fff;text-transform:none;letter-spacing:.02em}
-#pbScr .mach .slot{position:absolute;left:10.8em;top:4.2em;width:12.4em;height:1em;border-radius:1em;background:linear-gradient(#000,#202327);box-shadow:inset 0 .15em .3em #000,0 .08em 0 rgba(255,255,255,.7)}
-#pbScr .mach .scr{position:absolute;top:3.7em;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e6e9ec,#9aa0a6);box-shadow:0 .06em .1em rgba(0,0,0,.4)}
-#pbScr .mach .scr::after{content:"";position:absolute;left:.12em;right:.12em;top:.43em;height:.1em;background:#6d7379;transform:rotate(-35deg)}
-#pbScr .mach .led{position:absolute;left:29.7em;top:3.8em;width:.95em;height:.95em;border-radius:50%;background:#aeb4ba;box-shadow:inset 0 .08em .12em rgba(0,0,0,.35);transition:background .4s,box-shadow .4s}
-#pbScr .mach .led.on{background:radial-gradient(circle at 40% 40%,#d6ffd9,#7ddc8b);box-shadow:0 0 .9em .25em rgba(125,220,139,.7);animation:pbled 1s ease-in-out infinite}
-@keyframes pbled{50%{box-shadow:0 0 .5em .1em rgba(125,220,139,.45)}}
-#pbScr .mach .rail{position:absolute;top:7.2em;width:1em;height:47.8em;background:linear-gradient(90deg,#868c92,#eef0f2 42%,#aeb4ba 70%,#7f858b);box-shadow:.2em 0 .5em rgba(60,40,20,.25)}
-#pbScr .mach .ledge{position:absolute;left:2em;top:55em;width:30em;height:2.1em;border-radius:.6em .6em 0 0;background:linear-gradient(#80858b,#5a5e63);z-index:1}
+#pbScr .mach .head::before{content:"";position:absolute;left:.35em;right:.35em;top:.3em;height:1.4em;border-radius:.8em;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
+#pbScr .mach .head span{position:absolute;left:2.9em;top:2.95em;font-size:1.25em;font-weight:500;color:#858b92;text-shadow:0 .08em 0 #fff,0 -.05em 0 rgba(0,0,0,.18);text-transform:none;letter-spacing:.02em}
+#pbScr .mach .head small{position:absolute;left:2.95em;top:5.1em;font-size:.58em;font-weight:800;letter-spacing:.24em;color:#9aa0a7;text-shadow:0 .1em 0 rgba(255,255,255,.9);text-transform:uppercase}
+#pbScr .mach .bez{position:absolute;left:9.8em;top:3.3em;width:14.4em;height:2.8em;border-radius:1.4em;background:linear-gradient(#a7adb4,#eef0f2);box-shadow:inset 0 .22em .45em rgba(0,0,0,.38),0 .1em 0 rgba(255,255,255,.95)}
+#pbScr .mach .slot{position:absolute;left:10.8em;top:4.2em;width:12.4em;height:1em;border-radius:1em;background:linear-gradient(#000,#23262a);box-shadow:inset 0 .18em .35em #000,0 .06em 0 rgba(255,255,255,.55)}
+#pbScr .mach .slot::after{content:"";position:absolute;left:.7em;right:.7em;bottom:-.02em;height:.22em;border-radius:1em;background:linear-gradient(90deg,transparent,#ffd9a0 25%,#ffe9c4 50%,#ffd9a0 75%,transparent);opacity:0}
+#pbScr .mach.print .slot::after{opacity:1;animation:pbglow .45s ease-in-out infinite alternate}
+@keyframes pbglow{from{opacity:.45}to{opacity:1}}
+#pbScr .mach .scr{position:absolute;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f1f3f5,#9aa0a6 75%);box-shadow:0 .06em .12em rgba(0,0,0,.45),inset 0 0 0 .06em rgba(0,0,0,.12)}
+#pbScr .mach .scr::after{content:"";position:absolute;left:.12em;right:.12em;top:.42em;height:.11em;background:#666c72;transform:rotate(-35deg);box-shadow:0 .05em 0 rgba(255,255,255,.5)}
+#pbScr .mach .grille{position:absolute;left:25.7em;top:3.9em;width:3.2em;height:1.5em;background:radial-gradient(circle,#6f757b 0 .11em,transparent .17em) 0 0/.62em .62em;opacity:.8}
+#pbScr .mach .led{position:absolute;left:30em;top:4.15em;width:.95em;height:.95em;border-radius:50%;background:#aeb4ba;box-shadow:inset 0 .08em .12em rgba(0,0,0,.35),0 0 0 .2em #8c9298,0 0 0 .28em rgba(255,255,255,.7);transition:background .4s,box-shadow .4s}
+#pbScr .mach .led.on{background:radial-gradient(circle at 40% 40%,#d6ffd9,#7ddc8b);box-shadow:0 0 .9em .25em rgba(125,220,139,.7),0 0 0 .2em #8c9298,0 0 0 .28em rgba(255,255,255,.7);animation:pbled 1s ease-in-out infinite}
+@keyframes pbled{50%{opacity:.7}}
+#pbScr .mach .rail{position:absolute;top:7.2em;width:1em;height:47.8em;background:linear-gradient(90deg,#6c7278,#b9bec4 18%,#f7f9fa 40%,#cbd0d5 62%,#8c9298 85%,#686e74);box-shadow:.25em .1em .55em rgba(50,35,20,.3)}
+#pbScr .mach .rail::before,#pbScr .mach .rail::after{content:"";position:absolute;left:-.35em;width:1.7em;background:linear-gradient(90deg,#6c7278,#c6cbd0 25%,#f7f9fa 45%,#b4babf 75%,#6c7278);box-shadow:0 .1em .2em rgba(0,0,0,.3)}
+#pbScr .mach .rail::before{top:0;height:.9em;border-radius:.3em .3em 0 0}
+#pbScr .mach .rail::after{bottom:0;height:.7em;border-radius:.3em}
+#pbScr .mach .ledge{position:absolute;left:2em;top:55em;width:30em;height:2.1em;border-radius:.6em .6em 0 0;background:linear-gradient(#5b5f64,#868b91 55%,#5c6065);box-shadow:inset 0 .5em .8em rgba(0,0,0,.4);z-index:1}
 #pbScr .mach .stage{position:absolute;left:0;top:4.7em;width:34em;height:52.3em;overflow:hidden;z-index:2;pointer-events:none}
-#pbScr .mach .sp{position:absolute;left:50%;top:0;width:10em;margin-left:-5em;transform:translate(0,-44em);filter:drop-shadow(0 .3em .5em rgba(40,30,20,.35));pointer-events:auto;-webkit-user-drag:none;user-select:none}
+#pbScr .mach .stage::before,#pbScr .mach .stage::after{content:"";position:absolute;left:0;right:0;z-index:5;pointer-events:none}
+#pbScr .mach .stage::before{top:0;left:10em;right:10em;height:2.6em;background:linear-gradient(rgba(25,18,10,.42),rgba(25,18,10,0))}
+#pbScr .mach .stage::after{bottom:0;left:2em;right:2em;height:3.4em;background:linear-gradient(rgba(25,18,10,0),rgba(25,18,10,.3))}
+#pbScr .mach .sp{position:absolute;left:50%;top:0;width:10em;margin-left:-5em;transform:translate(0,-44em);filter:drop-shadow(0 .25em .3em rgba(30,20,10,.45)) drop-shadow(0 1.1em 1.3em rgba(30,20,10,.2));pointer-events:auto;-webkit-user-drag:none;user-select:none}
 #pbScr .mach .sp.fall{animation:pbfall 3.4s both}
 #pbScr .mach .sp.tap{cursor:pointer}
 @keyframes pbfall{
  0%{transform:translate(0,-44em) rotate(0deg);animation-timing-function:linear}
- 50%{transform:translate(0,0) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.85,.45)}
- 86%{transform:translate(var(--fx),calc(var(--fy) + .9em)) rotate(var(--fr));animation-timing-function:ease-out}
+ 10%{transform:translate(.08em,-35.2em) rotate(.22deg);animation-timing-function:linear}
+ 20%{transform:translate(-.08em,-26.4em) rotate(-.2deg);animation-timing-function:linear}
+ 30%{transform:translate(.06em,-17.6em) rotate(.18deg);animation-timing-function:linear}
+ 40%{transform:translate(-.06em,-8.8em) rotate(-.15deg);animation-timing-function:linear}
+ 50%{transform:translate(0,0) rotate(0deg);animation-timing-function:linear}
+ 54%{transform:translate(0,0) rotate(0deg);animation-timing-function:cubic-bezier(.55,0,.85,.45)}
+ 84%{transform:translate(var(--fx),calc(var(--fy) + 1.1em)) rotate(calc(var(--fr)*1.25));animation-timing-function:ease-out}
+ 92%{transform:translate(var(--fx),calc(var(--fy) - .45em)) rotate(calc(var(--fr)*.92));animation-timing-function:ease-in-out}
  100%{transform:translate(var(--fx),var(--fy)) rotate(var(--fr))}}
 #pbScr .mach .front{position:absolute;left:1.3em;top:57em;width:31.4em;height:7em;border-radius:.8em;z-index:3}
+#pbScr .mach .front::before{content:"";position:absolute;left:2.4em;right:2.4em;top:1.5em;bottom:1.5em;border-radius:.5em;background:linear-gradient(rgba(0,0,0,.06),rgba(255,255,255,.22));box-shadow:inset 0 .16em .3em rgba(0,0,0,.28),0 .08em 0 rgba(255,255,255,.85)}
 #pbScr .mach .lip{position:absolute;left:0;top:64em;width:34em;height:1.8em;border-radius:1em;z-index:3}
+#pbScr .mach .foot{position:absolute;top:65.4em;width:4.2em;height:.8em;border-radius:.3em;background:linear-gradient(#53575c,#2f3236);z-index:0}
 #pbLb{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.82);opacity:0;transition:opacity .3s}
 #pbLb.on{opacity:1}
 #pbLb img{max-height:88vh;max-width:88vw;border-radius:4px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
@@ -122,9 +144,9 @@
       '<h2 class="pbh">' + TREE + '<span>Your strips</span></h2>' +
       '<p class="pbsub" id="pbSub">Printing your strips...</p>' +
       '<div class="pbact" id="pbAct"><button type="button" id="pbShare">Share</button><button type="button" class="o" id="pbSave">Save image</button><button type="button" class="u" id="pbAgain">Take again</button></div>' +
-      '<div class="mach"><i class="rail mt" style="left:2.4em"></i><i class="rail mt" style="left:30.6em"></i>' +
-      '<div class="head mt"><i class="scr" style="left:1.3em"></i><i class="scr" style="left:32.1em"></i><span>mistletoe</span><i class="slot"></i><i class="led on" id="pbLed"></i></div>' +
-      '<div class="ledge"></div><div class="stage" id="pbStage"></div><div class="front mt"></div><div class="lip mt"></div></div>' +
+      '<div class="mach" id="pbMach"><i class="foot" style="left:4em"></i><i class="foot" style="left:25.8em"></i><i class="rail mt" style="left:2.4em"></i><i class="rail mt" style="left:30.6em"></i>' +
+      '<div class="head mt"><i class="scr" style="left:1.3em;top:1.1em"></i><i class="scr" style="left:31.8em;top:1.1em"></i><i class="scr" style="left:1.3em;top:5.2em"></i><i class="scr" style="left:31.8em;top:5.2em"></i><span>mistletoe</span><small>photo strip printer</small><i class="bez"></i><i class="slot"></i><i class="grille"></i><i class="led on" id="pbLed"></i></div>' +
+      '<div class="ledge"></div><div class="stage" id="pbStage"></div><div class="front mt"><i class="scr" style="left:.9em;top:.9em"></i><i class="scr" style="left:29.6em;top:.9em"></i><i class="scr" style="left:.9em;top:5.1em"></i><i class="scr" style="left:29.6em;top:5.1em"></i></div><div class="lip mt"></div></div>' +
       '</div>' +
       '</div>';
     return scr;
@@ -136,9 +158,9 @@
     if (st.ac && st.ac.state === "suspended") st.ac.resume();
     return st.ac;
   }
-  function noise(a, dur) {
+  function noise(a, dur, flat) {
     var n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
-    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (flat ? 1 : Math.pow(1 - i / n, 2.2));
     var s = a.createBufferSource(); s.buffer = b; return s;
   }
   function click(a, t, f, vol, dur) {
@@ -157,10 +179,28 @@
     o.type = "sine"; o.frequency.value = 880; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .12);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .13);
   }
-  function whirr() { // printer feed
-    var a = ac(); if (!a) return; var t = a.currentTime, s = noise(a, 1.6), bp = a.createBiquadFilter(), g = a.createGain();
-    bp.type = "bandpass"; bp.frequency.setValueAtTime(500, t); bp.frequency.linearRampToValueAtTime(900, t + 1.4); bp.Q.value = 3; g.gain.value = .05;
-    s.connect(bp); bp.connect(g); g.connect(a.destination); s.start(t);
+  // Printer feed: motor + paper friction + stepper ticks for exactly `feed` seconds (until the strip is fully out of the slot),
+  // then a little cutter snip. `dl` = seconds from now until this strip starts feeding.
+  function printSound(dl, feed) {
+    var a = ac(); if (!a) return; var t = a.currentTime + dl + .03, e = t + feed, k;
+    var o = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain();
+    o.type = "sawtooth"; o.frequency.setValueAtTime(52, t); o.frequency.linearRampToValueAtTime(96, t + .3);
+    o.frequency.setValueAtTime(98, e - .25); o.frequency.linearRampToValueAtTime(58, e);
+    lp.type = "lowpass"; lp.frequency.value = 420;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.15, t + .15); g.gain.setValueAtTime(.15, e - .2); g.gain.linearRampToValueAtTime(0, e);
+    o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(t); o.stop(e + .05);
+    var n = noise(a, feed + .1, true), bp = a.createBiquadFilter(), ng = a.createGain();
+    bp.type = "bandpass"; bp.frequency.value = 1900; bp.Q.value = 1.1;
+    ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(.05, t + .15); ng.gain.setValueAtTime(.05, e - .2); ng.gain.linearRampToValueAtTime(0, e);
+    n.connect(bp); bp.connect(ng); ng.connect(a.destination); n.start(t);
+    for (k = 0; t + k * .04 < e - .05; k++) click(a, t + k * .04, 3300, .045, .012);
+    click(a, e, 4300, .5, .04); click(a, e + .06, 1800, .45, .08); // cutter: snip
+  }
+  function thud(dl) { // strip landing in the tray
+    var a = ac(); if (!a) return; var t = a.currentTime + dl, o = a.createOscillator(), g = a.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + .14);
+    g.gain.setValueAtTime(.38, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .22);
+    click(a, t, 900, .22, .12);
   }
 
   /* ---------- camera ---------- */
@@ -188,7 +228,7 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add("on"); }); });
     $("pbGo").onclick = begin;
     $("pbDemo").onclick = function () { st.demo = true; $("pbNote").classList.remove("on"); begin(); };
-    $("pbUp").onclick = function () { if (st.running) return; $("pbFile").value = ""; $("pbFile").click(); };
+    $("pbUp").onclick = function () { if (st.running) return; ac(); primeAudio(); $("pbFile").value = ""; $("pbFile").click(); };
     $("pbFile").onchange = function () {
       var fs = Array.prototype.slice.call(this.files || []); if (!fs.length) return;
       if (fs.length < SHOTS) { note("Please pick " + SHOTS + " photos (you picked " + fs.length + ").", false); return; }
@@ -219,7 +259,7 @@
 
   function begin() {
     if (st.running) return;
-    ac(); // unlock audio inside the tap
+    ac(); primeAudio(); // unlock audio inside the tap
     var tok = ++st.token;
     (st.demo ? Promise.resolve(true) : prepCamera()).then(function (ok) {
       if (!ok || tok !== st.token) return;
@@ -229,11 +269,34 @@
     });
   }
 
-  function startAudio() {
+  function getAudio() { // one <audio> element for the whole booth
+    if (!st.audio) { st.audio = new Audio(PB.cfg.audio); st.audio.preload = "auto"; st.audio.loop = true; st.audio.volume = 1; }
+    return st.audio;
+  }
+
+  function primeAudio() { // unlock playback inside the tap so the song can start later (needed on iPhone)
     try {
-      if (!st.audio) { st.audio = new Audio(PB.cfg.audio); st.audio.preload = "auto"; }
-      st.audio.currentTime = 0; var pl = st.audio.play(); if (pl && pl.catch) pl.catch(function () {});
+      var a = getAudio(); st.want = false;
+      var p = a.play();
+      if (p && p.then) p.then(function () { if (!st.want) { a.pause(); a.currentTime = 0; } }).catch(function () {});
     } catch (e) {}
+  }
+
+  function startAudio() { // song plays in the background from the countdown until the 8th photo
+    try {
+      var a = getAudio(); st.want = true; st.fade && clearInterval(st.fade);
+      a.volume = 1; a.currentTime = 0;
+      var pl = a.play(); if (pl && pl.catch) pl.catch(function () {});
+    } catch (e) {}
+  }
+
+  function stopAudio(fade) { // fade the song out when the 8 photos are done
+    var a = st.audio; st.want = false; if (!a) return;
+    st.fade && clearInterval(st.fade);
+    if (!fade) { try { a.pause(); a.currentTime = 0; } catch (e) {} return; }
+    var v = 1; st.fade = setInterval(function () {
+      v -= .1; if (v <= 0) { clearInterval(st.fade); try { a.pause(); a.currentTime = 0; a.volume = 1; } catch (e) {} } else { try { a.volume = v; } catch (e) {} }
+    }, 90);
   }
 
   function beginGallery(imgs) {
@@ -311,9 +374,15 @@
     for (k = b; k > t; k -= step) p.push([l + j(), k]);
     x.beginPath(); p.forEach(function (q, i) { i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.closePath();
     x.fillStyle = "#f7f4ec"; x.fill();
+    x.save(); x.clip();
+    for (k = 0; k < 2600; k++) { x.fillStyle = "rgba(110,95,75," + (.03 + Math.random() * .05) + ")"; x.fillRect(l + Math.random() * (r - l), t + Math.random() * (b - t), 1 + Math.random() * 1.5, 1 + Math.random() * 1.5); }
+    x.restore();
     shots.forEach(function (s, i) {
       var y = t + pad + i * (PH + gap);
       if (s) x.drawImage(s, l + pad, y, PW, PH); else { x.fillStyle = "#222"; x.fillRect(l + pad, y, PW, PH); }
+      x.strokeStyle = "rgba(0,0,0,.4)"; x.lineWidth = 2; x.strokeRect(l + pad + 1, y + 1, PW - 2, PH - 2);
+      var gl = x.createLinearGradient(l + pad, y, l + pad + PW, y + PH); gl.addColorStop(0, "rgba(255,255,255,.14)"); gl.addColorStop(.45, "rgba(255,255,255,0)"); gl.addColorStop(1, "rgba(255,255,255,.06)");
+      x.fillStyle = gl; x.fillRect(l + pad, y, PW, PH);
     });
     // silver star sticker sitting on the edge between two photos
     var sy = t + pad + starY * (PH + gap) - gap / 2, sx = starRight ? r - 6 : l + 6, R = 36, r2 = 15;
@@ -328,24 +397,24 @@
 
   function finish() {
     setRunning(false); releaseCamera(); $("pbImg").style.display = "none";
-    if (st.audio) { try { st.audio.pause(); } catch (e) {} }
+    stopAudio(true);
     var a = strip(st.shots.slice(0, PER), 1, false), b = strip(st.shots.slice(PER, SHOTS), 3, true);
     st.strips = [a, b]; st.blobP = null;
     $("pbS1").hidden = true; $("pbS2").hidden = false; root.scrollTop = 0;
     var stage = $("pbStage"); stage.innerHTML = "";
-    $("pbSub").textContent = "Printing your strips..."; $("pbAct").classList.remove("on"); $("pbLed").classList.add("on");
+    $("pbSub").textContent = "Printing your strips..."; $("pbAct").classList.remove("on"); $("pbLed").classList.add("on"); $("pbMach").classList.add("print");
     var defs = [{ c: a, fx: "-5.6em", fr: "-3.5deg", dl: .3 }, { c: b, fx: "2.7em", fr: "-2deg", dl: 2.0 }];
     defs.forEach(function (d, i) {
       var im = new Image(); im.alt = "photo strip " + (i + 1); im.draggable = false; im.src = d.c.toDataURL("image/png");
       im.className = "sp"; im.style.setProperty("--fx", d.fx); im.style.setProperty("--fy", "19.2em"); im.style.setProperty("--fr", d.fr);
       im.style.animationDelay = d.dl + "s"; stage.appendChild(im);
-      setTimeout(function () { if (root) { im.classList.add("fall"); whirr(); } }, 30);
+      setTimeout(function () { if (root) { im.classList.add("fall"); printSound(d.dl, 1.7); thud(d.dl + 2.9); } }, 30);
       im.onclick = function () { if (im.classList.contains("tap")) lightbox(im.src); };
     });
     var tok = st.token;
     setTimeout(function () {
       if (!root || tok !== st.token) return;
-      $("pbLed").classList.remove("on"); $("pbSub").textContent = "Tap a strip to see it on its own.";
+      $("pbLed").classList.remove("on"); $("pbMach").classList.remove("print"); $("pbSub").textContent = "Tap a strip to see it on its own.";
       $("pbAct").classList.add("on"); Array.prototype.forEach.call(stage.children, function (i) { i.classList.add("tap"); });
     }, 5700);
   }
@@ -386,7 +455,7 @@
 
   PB.stop = function () {
     st.token++; st.running = false; releaseCamera();
-    if (st.audio) { try { st.audio.pause(); st.audio.currentTime = 0; } catch (e) {} }
+    stopAudio(false);
     var lb = $("pbLb"); if (lb) lb.remove();
     if (root && root.parentNode) root.parentNode.removeChild(root);
     root = null; st.shots = []; st.strips = []; st.blobP = null;
