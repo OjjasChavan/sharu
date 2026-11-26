@@ -113,7 +113,51 @@
 #pbLb{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(20,18,16,.82);opacity:0;transition:opacity .3s}
 #pbLb.on{opacity:1}
 #pbLb img{max-height:88vh;max-width:88vw;border-radius:4px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
+
+/* ---- fit-to-screen: no scrolling, everything scales to the phone ---- */
+#pbScr{overflow:hidden}
+#pbScr .pbw{box-sizing:border-box;height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 14px)}
+#pbScr #pbS1,#pbScr #pbS2{flex:1;min-height:0;display:flex;flex-direction:column}
+#pbScr #pbS1[hidden],#pbScr #pbS2[hidden]{display:none}
+#pbScr .pbh{height:46px;margin:0 0 6px 58px;gap:8px;font-size:clamp(18px,5.4vw,28px)}
+#pbScr .pbh svg{width:26px;height:26px}
+#pbScr .pbf{box-sizing:border-box;flex:none;align-self:center;margin:6px 0 0;padding:28px}
+#pbScr .pbf .ring{inset:17px}
+#pbScr .pbcap{min-height:30px;margin:8px 0 0;font-size:clamp(18px,5.2vw,26px)}
+#pbScr .pbseg{margin:8px 4px 0}
+#pbScr .pbseg i{height:10px}
+#pbScr .pbnote{margin:8px 4px 0;padding:10px 12px;font-size:14px}
+#pbScr .pbgo{margin-top:12px}
+#pbScr .pbs{padding:13px 30px;font-size:19px}
+#pbScr .pbs.o{padding:10px 22px;font-size:15px;border-width:2px}
+#pbScr .pbup{margin-top:8px}
+#pbScr .pbsub{margin:0;font-size:15px;min-height:20px}
+#pbScr .pbact{gap:8px;margin-top:8px;min-height:0}
+#pbScr .pbact button{padding:11px 18px;font-size:14px;border-width:2px}
+#pbScr .pbact button.u{padding:6px 4px;margin-left:2px;border-bottom-width:2px}
+#pbScr .mach{margin:6px auto 2.2em}
 `;
+
+  /* scale the booth so each screen fits the phone without scrolling */
+  function fit() {
+    if (!root) return;
+    var pbw = root.firstChild, cs = getComputedStyle(pbw);
+    var aw = pbw.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var ah = pbw.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var s = !$("pbS1").hidden ? $("pbS1") : $("pbS2"), main = s.id === "pbS1" ? root.querySelector(".pbf") : $("pbMach"), used = 0;
+    Array.prototype.forEach.call(s.children, function (c) {
+      var m = getComputedStyle(c); if (c === main || m.display === "none") return;
+      used += c.offsetHeight + parseFloat(m.marginTop) + parseFloat(m.marginBottom);
+    });
+    var mm = getComputedStyle(main);
+    if (s.id === "pbS1") {
+      var PAD = 28, inner = Math.min((ah - used - parseFloat(mm.marginTop) - 2 * PAD) * 5 / 6, Math.min(aw, 440) - 2 * PAD);
+      main.style.width = Math.max(120, inner) + 2 * PAD + "px";
+    } else {
+      main.style.fontSize = Math.max(3, Math.min(aw / 34, (ah - used - parseFloat(mm.marginTop)) / 68)) + "px";
+    }
+  }
+  function fitSoon() { fit(); setTimeout(fit, 120); }
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function $(id) { return document.getElementById(id); }
@@ -218,7 +262,7 @@
       }).catch(function () { camFail(); res(false); });
     });
   }
-  function note(t, demo) { var n = $("pbNote"); if (!n) return; $("pbNoteT").textContent = t; $("pbDemo").style.display = demo ? "" : "none"; n.classList.add("on"); }
+  function note(t, demo) { var n = $("pbNote"); if (!n) return; $("pbNoteT").textContent = t; $("pbDemo").style.display = demo ? "" : "none"; n.classList.add("on"); fit(); }
   function camFail() { msg("Camera unavailable"); note("Can't reach the camera. Allow camera access for this page, then press start again.", /pbdemo/.test(location.search)); }
   function releaseCamera() { if (st.stream) { st.stream.getTracks().forEach(function (t) { t.stop(); }); st.stream = null; } }
 
@@ -226,6 +270,9 @@
     if (root) return;
     root = build(); document.body.appendChild(root);
     requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add("on"); }); });
+    fitSoon(); window.addEventListener("resize", fitSoon); window.addEventListener("orientationchange", fitSoon);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", fitSoon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     $("pbGo").onclick = begin;
     $("pbDemo").onclick = function () { st.demo = true; $("pbNote").classList.remove("on"); begin(); };
     $("pbUp").onclick = function () { if (st.running) return; ac(); primeAudio(); $("pbFile").value = ""; $("pbFile").click(); };
@@ -254,7 +301,7 @@
   function resetShootUI() {
     $("pbCap").textContent = ""; $("pbK").textContent = ""; $("pbNum").innerHTML = ""; $("pbLine").style.width = "0";
     Array.prototype.forEach.call($("pbSeg").querySelectorAll("b"), function (b) { b.style.width = "0"; });
-    msg("Press start when you're ready");
+    msg("Press start when you're ready"); fit();
   }
 
   function begin() {
@@ -400,7 +447,7 @@
     stopAudio(true);
     var a = strip(st.shots.slice(0, PER), 1, false), b = strip(st.shots.slice(PER, SHOTS), 3, true);
     st.strips = [a, b]; st.blobP = null;
-    $("pbS1").hidden = true; $("pbS2").hidden = false; root.scrollTop = 0;
+    $("pbS1").hidden = true; $("pbS2").hidden = false; root.scrollTop = 0; fitSoon();
     var stage = $("pbStage"); stage.innerHTML = "";
     $("pbSub").textContent = "Printing your strips..."; $("pbAct").classList.remove("on"); $("pbLed").classList.add("on"); $("pbMach").classList.add("print");
     var defs = [{ c: a, fx: "-5.6em", fr: "-3.5deg", dl: .3 }, { c: b, fx: "2.7em", fr: "-2deg", dl: 2.0 }];
@@ -449,11 +496,13 @@
 
   function again() {
     st.token++; st.shots = []; st.strips = []; st.blobP = null;
-    $("pbS2").hidden = true; $("pbS1").hidden = false; root.scrollTop = 0;
+    $("pbS2").hidden = true; $("pbS1").hidden = false; root.scrollTop = 0; fitSoon();
     st.demo = false; st.mode = "camera"; st.imgs = []; $("pbImg").style.display = "none"; setRunning(false); resetShootUI(); prepCamera();
   }
 
   PB.stop = function () {
+    window.removeEventListener("resize", fitSoon); window.removeEventListener("orientationchange", fitSoon);
+    if (window.visualViewport) window.visualViewport.removeEventListener("resize", fitSoon);
     st.token++; st.running = false; releaseCamera();
     stopAudio(false);
     var lb = $("pbLb"); if (lb) lb.remove();
