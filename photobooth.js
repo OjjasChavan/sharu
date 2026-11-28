@@ -11,7 +11,7 @@
     }
   };
   var SHOTS = 8, PER = 4, PW = 464, PH = 560;
-  var st = { stream: null, audio: null, ac: null, shots: [], strips: [], running: false, token: 0, blobP: null, demo: false, mode: "camera", imgs: [], want: false, fade: null };
+  var st = { stream: null, audio: null, ac: null, shots: [], strips: [], running: false, token: 0, blobP: null, demo: false, mode: "camera", imgs: [], want: false, fade: null, facing: "user", switching: false, swT: null };
   var root = null;
 
   var STAR = '<svg viewBox="-50 -50 100 100" width="1em" height="1em" fill="currentColor"><polygon points="0,-46 13,-16 45,-14 20,8 28,40 0,22 -28,40 -20,8 -45,-14 -13,-16"/></svg>';
@@ -33,9 +33,9 @@
 #pbScr .pbf .e.r{top:0;bottom:0;right:0;width:19px;background-repeat:repeat-y}
 #pbScr .pbf .ring{position:absolute;inset:22px;border:2.5px dotted #cfc7b8;border-radius:6px;pointer-events:none}
 #pbScr .pbv{position:relative;aspect-ratio:5/6;background:#000;overflow:hidden;box-shadow:0 0 0 3px #e4ddcf}
-#pbScr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#000;filter:sepia(.22) saturate(1.15) contrast(1.12) brightness(.92) hue-rotate(-6deg)}
-#pbScr .pbv::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,170,90,0) 45%,rgba(40,15,5,.55) 100%),linear-gradient(90deg,rgba(255,110,40,.14),rgba(255,110,40,0) 38%)}
-#pbScr .pbg{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.34;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
+#pbScr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#000;filter:grayscale(.72) contrast(1.4) brightness(.9) sepia(.04)}
+#pbScr .pbv::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,rgba(255,252,240,.12) 0%,rgba(255,252,240,0) 34%,rgba(4,3,2,.84) 100%)}
+#pbScr .pbg{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.5;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 #pbScr .pbk{position:absolute;right:14px;top:10px;z-index:2;color:#f5f0e6;font-family:"Anton",sans-serif;font-size:26px;letter-spacing:.02em;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 #pbScr .pbm{position:absolute;left:12px;right:12px;bottom:26px;text-align:center;color:#f5f0e6;font-family:"Anton",sans-serif;font-size:clamp(22px,6.4vw,32px);line-height:1.05;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.6);z-index:2}
 #pbScr .pbn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-family:"Anton",sans-serif;font-size:150px;text-shadow:0 4px 30px rgba(0,0,0,.55);z-index:2;pointer-events:none}
@@ -48,7 +48,7 @@
 #pbScr .pbseg i{flex:1;height:12px;border-radius:999px;background:rgba(20,18,16,.15);overflow:hidden}
 #pbScr .pbseg i:nth-child(5){margin-left:14px}
 #pbScr .pbseg b{display:block;height:100%;width:0;background:#141210;border-radius:999px}
-#pbScr .pbimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;background:#000;filter:sepia(.22) saturate(1.15) contrast(1.12) brightness(.92) hue-rotate(-6deg)}
+#pbScr .pbimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;background:#000;filter:grayscale(.72) contrast(1.4) brightness(.9) sepia(.04)}
 #pbScr .pbs.o{background:transparent;color:#141210;border:3px solid #141210;font-size:18px;padding:13px 26px}
 #pbScr .pbs.o:disabled{background:transparent;color:#a29d97;border-color:#a29d97}
 #pbScr .pbup{margin-top:14px}
@@ -115,6 +115,11 @@
 #pbLb.on{opacity:1}
 #pbLb img{max-height:88vh;max-width:88vw;border-radius:4px;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
 
+/* ---- greyish flash-photobooth live preview + camera flip badge ---- */
+#pbScr video.back{transform:none}
+#pbScr .pbv{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#pbScr .pbsw{position:absolute;left:10px;top:10px;z-index:3;padding:5px 11px;border-radius:20px;background:rgba(20,15,12,.62);color:#f5f0e6;font-size:12px;letter-spacing:.04em;opacity:0;transition:opacity .3s;pointer-events:none}
+#pbScr .pbsw.on{opacity:1}
 /* ---- fit-to-screen: no scrolling, everything scales to the phone ---- */
 #pbScr{overflow:hidden}
 #pbScr .pbw{box-sizing:border-box;height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 14px)}
@@ -176,7 +181,7 @@
       '<h2 class="pbh">' + STAR + '<span>8 poses 1 song 2 strips</span></h2>' +
       '<div class="pbf"><i class="e t"></i><i class="e b"></i><i class="e l"></i><i class="e r"></i><i class="ring"></i>' +
       '<div class="pbv"><video id="pbVid" playsinline muted autoplay></video><img class="pbimg" id="pbImg" alt=""><div class="pbg"></div>' +
-      '<div class="pbk" id="pbK"></div><div class="pbn" id="pbNum"></div>' +
+      '<div class="pbsw" id="pbSw"></div><div class="pbk" id="pbK"></div><div class="pbn" id="pbNum"></div>' +
       '<div class="pbm" id="pbMsg">Press start when you\'re ready</div><div class="pbl" id="pbLine"></div><div class="pbfl" id="pbFlash"></div></div></div>' +
       '<div class="pbcap" id="pbCap" aria-live="polite"></div>' +
       '<div class="pbseg" id="pbSeg">' + segs + '</div>' +
@@ -256,9 +261,9 @@
       if (st.stream) return res(true);
       var md = navigator.mediaDevices;
       if (!md || !md.getUserMedia) { camFail(); return res(false); }
-      md.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 1600 } }, audio: false }).then(function (s) {
+      openCam(md, st.facing).then(function (s) {
         if (!root) { s.getTracks().forEach(function (t) { t.stop(); }); return res(false); }
-        st.stream = s; var v = $("pbVid"); v.srcObject = s; var p = v.play(); if (p && p.catch) p.catch(function () {});
+        st.stream = s; var v = $("pbVid"); v.classList.toggle("back", st.facing === "environment"); v.srcObject = s; var p = v.play(); if (p && p.catch) p.catch(function () {});
         res(true);
       }).catch(function () { camFail(); res(false); });
     });
@@ -274,6 +279,8 @@
     fitSoon(); window.addEventListener("resize", fitSoon); window.addEventListener("orientationchange", fitSoon);
     if (window.visualViewport) window.visualViewport.addEventListener("resize", fitSoon);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    var lastTap = 0;
+    root.querySelector(".pbv").addEventListener("click", function () { var n = Date.now(); if (n - lastTap < 380) { lastTap = 0; switchCamera(); } else lastTap = n; });
     $("pbGo").onclick = begin;
     $("pbDemo").onclick = function () { st.demo = true; $("pbNote").classList.remove("on"); begin(); };
     $("pbUp").onclick = function () { if (st.running) return; ac(); primeAudio(); $("pbFile").value = ""; $("pbFile").click(); };
@@ -302,7 +309,7 @@
   function resetShootUI() {
     $("pbCap").textContent = ""; $("pbK").textContent = ""; $("pbNum").innerHTML = ""; $("pbLine").style.width = "0";
     Array.prototype.forEach.call($("pbSeg").querySelectorAll("b"), function (b) { b.style.width = "0"; });
-    msg("Press start when you're ready"); fit();
+    msg("Press start when you're ready"); if (!st.running && st.mode === "camera" && !st.demo) showSw("Double-tap to flip camera", 3200); fit();
   }
 
   function begin() {
@@ -366,6 +373,7 @@
         if (gal) pi.src = st.imgs[i].src;
         $("pbK").textContent = (i + 1) + "/" + SHOTS; $("pbCap").textContent = cfg.poses[i] || "Smile";
         var ok = await fill(segs[i], line, cfg.beat * 1000, tok); if (!ok) return;
+        if (!gal && !st.demo) { for (var w = 0; w < 40 && (st.switching || !$("pbVid").videoWidth); w++) { if (!(await sleep(75, tok))) return; } }
         flash(); shutter(); capture(gal ? st.imgs[i] : null);
       }
       if (!(await sleep(700, tok))) return;
@@ -388,47 +396,90 @@
 
   function flash() { var f = $("pbFlash"); if (!f) return; f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }
 
-  /* ---------- vintage film look: warm faded colour, soft glow, grain, vignette, light leak ---------- */
+  /* ---------- retro photobooth look: greyish, harsh on-camera flash, grainy ---------- */
   function vintage(c, x) {
-    var W = c.width, H = c.height, im = x.getImageData(0, 0, W, H), d = im.data, i, p, q;
-    // soft blurred copy (shrink + stretch) used for the highlight glow
+    var W = c.width, H = c.height, im = x.getImageData(0, 0, W, H), d = im.data, i, p;
+    // soft blurred copy (shrink + stretch) used for the flash bloom
     var sm = document.createElement("canvas"); sm.width = Math.max(1, W >> 3); sm.height = Math.max(1, H >> 3);
-    var sx = sm.getContext("2d"); sx.drawImage(c, 0, 0, sm.width, sm.height);
+    sm.getContext("2d").drawImage(c, 0, 0, sm.width, sm.height);
     var bg = document.createElement("canvas"); bg.width = W; bg.height = H;
     var bx = bg.getContext("2d"); bx.imageSmoothingEnabled = true; bx.drawImage(sm, 0, 0, W, H);
-    var bd = bx.getImageData(0, 0, W, H).data;
-    var left = Math.random() < .5, leak = .6 + Math.random() * .4, hw = W / 2, hh = H / 2;
+    var bd = bx.getImageData(0, 0, W, H).data, hw = W / 2, hh = H / 2;
     for (p = 0, i = 0; i < d.length; i += 4, p++) {
       var px = p % W, py = (p / W) | 0;
       var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
       var l = .299 * r + .587 * g + .114 * b;
       var bl = (.299 * bd[i] + .587 * bd[i + 1] + .114 * bd[i + 2]) / 255;
-      var gl = bl > .72 ? (bl - .72) * .25 : 0;
-      // a little more colour + exposure, then a gentle S-curve with lifted blacks (the "faded film" look)
-      r = (l + (r - l) * 1.08) * .9; g = (l + (g - l) * 1.08) * .9; b = (l + (b - l) * 1.08) * .9;
+      // mostly black & white, a faint tint left over
+      r = l + (r - l) * .34; g = l + (g - l) * .34; b = l + (b - l) * .34;
+      // ON-CAMERA FLASH: the subject in the middle is hit hard, everything behind falls off into the dark
+      var dx = (px - hw) / hw, dy = (py - hh * .92) / hh, dd = dx * dx + dy * dy;
+      var f = .2 + .95 * Math.exp(-dd * 1.7);
+      r *= f; g *= f; b *= f;
+      r = r > 1 ? 1 : r; g = g > 1 ? 1 : g; b = b > 1 ? 1 : b;
+      // harsh flash contrast: lights blow out, darks crush to near-black
+      r = (r - .38) * 1.4 + .38; g = (g - .38) * 1.4 + .38; b = (b - .38) * 1.4 + .38;
       r = r < 0 ? 0 : r > 1 ? 1 : r; g = g < 0 ? 0 : g > 1 ? 1 : g; b = b < 0 ? 0 : b > 1 ? 1 : b;
       r = r * .5 + r * r * (3 - 2 * r) * .5; g = g * .5 + g * g * (3 - 2 * g) * .5; b = b * .5 + b * b * (3 - 2 * b) * .5;
-      r = .045 + r * .91; g = .045 + g * .91; b = .045 + b * .91;
-      // warm highlights, teal-green shadows
-      var l2 = .299 * r + .587 * g + .114 * b; l2 = l2 < 0 ? 0 : l2 > 1 ? 1 : l2;
-      var sh = (1 - l2) * (1 - l2), hl = l2 * l2;
-      r += hl * .05 - sh * .02; g += hl * .022 + sh * .012; b += -hl * .06 + sh * .034;
-      r *= 1.03; b *= .95;
-      r += gl; g += gl * .8; b += gl * .58;
-      // vignette
-      var dx = (px - hw) / hw, dy = (py - hh) / hh, dd = Math.sqrt(dx * dx + dy * dy) / 1.414;
-      var v = 1 - .5 * Math.pow(dd, 2);
-      r = r * v + (1 - v) * .05; g = g * v + (1 - v) * .02; b = b * v;
-      // film grain (strongest in the mid-tones)
-      var n = (Math.random() - .5) * 2 * .07 * (1 - Math.abs(l2 - .5) * 1.2);
-      r += n + (Math.random() - .5) * .024; g += n + (Math.random() - .5) * .024; b += n + (Math.random() - .5) * .024;
-      // warm light leak along one edge
-      var u = (left ? px / W : 1 - px / W) / .4; u = u < 1 ? 1 - u : 0; q = u * u * .18 * leak;
+      // glare: bright areas bloom white, and a hot spot where the flash lands
+      var gl = bl * f > .6 ? (bl * f - .6) * .25 : 0, hot = .05 * Math.exp(-(dx * dx * 2.5 + (dy + .22) * (dy + .22) * 2.5));
+      r += gl + hot; g += gl * .98 + hot * .98; b += gl * .94 + hot * .92;
+      r = .012 + r * .96; g = .012 + g * .96; b = .012 + b * .96;
+      r *= 1.012; b *= .988; // barely warm grey
+      // film grain
+      var n = (Math.random() - .5) * 2 * .085 * (1 - Math.abs(l - .5) * .9);
+      r += n; g += n; b += n;
       r = r < 0 ? 0 : r > 1 ? 1 : r; g = g < 0 ? 0 : g > 1 ? 1 : g; b = b < 0 ? 0 : b > 1 ? 1 : b;
-      r = 1 - (1 - r) * (1 - q); g = 1 - (1 - g) * (1 - q * .4); b = 1 - (1 - b) * (1 - q * .14);
       d[i] = r * 255; d[i + 1] = g * 255; d[i + 2] = b * 255;
     }
     x.putImageData(im, 0, 0);
+  }
+
+  /* ---------- flip between selfie / back camera (double-tap the preview, works while shooting too) ---------- */
+  function showSw(t, ms) {
+    var b = $("pbSw"); if (!b) return; b.textContent = t; b.classList.add("on");
+    clearTimeout(st.swT); st.swT = setTimeout(function () { b.classList.remove("on"); }, ms || 1600);
+  }
+  function openCam(md, f) { return md.getUserMedia({ video: { facingMode: { ideal: f }, width: { ideal: 1280 }, height: { ideal: 1600 } }, audio: false }); }
+  function switchCamera() {
+    if (st.switching || st.demo || st.mode !== "camera" || !st.stream) return;
+    var md = navigator.mediaDevices; if (!md || !md.getUserMedia) return;
+    var old = st.stream, ot = old.getVideoTracks()[0], oldId = ot && ot.getSettings ? ot.getSettings().deviceId : null;
+    var prev = st.facing, next = prev === "user" ? "environment" : "user";
+    st.switching = true; old.getTracks().forEach(function (t) { t.stop(); }); st.stream = null;
+    showSw("Switching camera…", 4000);
+    openCam(md, next).then(function (s) { return { s: s, f: next }; })
+      .catch(function () { return openCam(md, prev).then(function (s) { return { s: s, f: prev, failed: true }; }); })
+      .then(function (r) {
+        if (!root) { r.s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        var tr = r.s.getVideoTracks()[0], set = tr && tr.getSettings ? tr.getSettings() : {}, f = r.f;
+        if (set.facingMode === "user" || set.facingMode === "environment") f = set.facingMode;
+        else if (!r.failed && oldId && set.deviceId === oldId) f = prev;
+        st.stream = r.s; st.facing = f;
+        var v = $("pbVid"); v.srcObject = r.s; v.classList.toggle("back", f === "environment");
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
+        showSw(r.failed || f === prev ? "No other camera found" : f === "environment" ? "Back camera" : "Selfie camera");
+      })
+      .catch(function () { camFail(); })
+      .then(function () { st.switching = false; });
+  }
+
+  /* ---------- film-strip border (sprocket holes) drawn on the inside edge of every photo ---------- */
+  function rr(x, a, b, w, h, r) { x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+  function frame(c, x) {
+    var W = c.width, H = c.height, side = Math.round(W * .083), tb = Math.round(W * .03), rad = Math.round(W * .01);
+    x.save();
+    // black film with a clear window for the picture
+    x.beginPath(); x.rect(0, 0, W, H); rr(x, side, tb, W - side * 2, H - tb * 2, rad);
+    x.fillStyle = "#0b0908"; x.fill("evenodd");
+    // sprocket holes down both sides
+    var hw = Math.round(side * .42), hh = Math.round(hw * 1.45), n = 11, pitch = (H - tb * 2) / n, hx = [Math.round((side - hw) / 2), W - Math.round((side - hw) / 2) - hw];
+    x.fillStyle = "#f7f4ec";
+    for (var k = 0; k < n; k++) {
+      var hy = Math.round(tb + pitch * k + (pitch - hh) / 2);
+      hx.forEach(function (px) { x.beginPath(); rr(x, px, hy, hw, hh, Math.round(hw * .28)); x.fill(); });
+    }
+    x.restore();
   }
 
   function capture(src) {
@@ -437,13 +488,14 @@
     if (!vw || !vh) {
       var gd = x.createLinearGradient(0, 0, PW, PH); gd.addColorStop(0, "#d9a779"); gd.addColorStop(1, "#4a5c58"); x.fillStyle = gd; x.fillRect(0, 0, PW, PH);
       if (st.demo) { x.fillStyle = "#f2f2f2"; x.textAlign = "center"; x.font = '120px "Anton",Impact,sans-serif'; x.fillText(String(st.shots.length + 1), PW / 2, PH / 2 + 40); }
-      st.shots.push(c); return;
+      frame(c, x); st.shots.push(c); return;
     }
     var tr = PW / PH, sr = vw / vh, sx, sy, sw, sh;
     if (sr > tr) { sh = vh; sw = vh * tr; sx = (vw - sw) / 2; sy = 0; } else { sw = vw; sh = vw / tr; sx = 0; sy = (vh - sh) / 2; }
-    if (!src) { x.translate(PW, 0); x.scale(-1, 1); } // camera is mirrored like the preview; gallery photos are not
+    if (!src && st.facing === "user") { x.translate(PW, 0); x.scale(-1, 1); } // camera is mirrored like the preview; gallery photos are not
     x.drawImage(src || v, sx, sy, sw, sh, 0, 0, PW, PH);
     vintage(c, x);
+    frame(c, x);
     st.shots.push(c);
   }
 
