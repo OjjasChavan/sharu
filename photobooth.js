@@ -33,7 +33,8 @@
 #pbScr .pbf .e.r{top:0;bottom:0;right:0;width:19px;background-repeat:repeat-y}
 #pbScr .pbf .ring{position:absolute;inset:22px;border:2.5px dotted #cfc7b8;border-radius:6px;pointer-events:none}
 #pbScr .pbv{position:relative;aspect-ratio:5/6;background:#000;overflow:hidden;box-shadow:0 0 0 3px #e4ddcf}
-#pbScr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#000;filter:grayscale(1) contrast(1.15) brightness(1.02)}
+#pbScr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#000;filter:sepia(.22) saturate(1.15) contrast(1.12) brightness(.92) hue-rotate(-6deg)}
+#pbScr .pbv::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,170,90,0) 45%,rgba(40,15,5,.55) 100%),linear-gradient(90deg,rgba(255,110,40,.14),rgba(255,110,40,0) 38%)}
 #pbScr .pbg{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.34;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 #pbScr .pbk{position:absolute;right:14px;top:10px;z-index:2;color:#f5f0e6;font-family:"Anton",sans-serif;font-size:26px;letter-spacing:.02em;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 #pbScr .pbm{position:absolute;left:12px;right:12px;bottom:26px;text-align:center;color:#f5f0e6;font-family:"Anton",sans-serif;font-size:clamp(22px,6.4vw,32px);line-height:1.05;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.6);z-index:2}
@@ -47,7 +48,7 @@
 #pbScr .pbseg i{flex:1;height:12px;border-radius:999px;background:rgba(20,18,16,.15);overflow:hidden}
 #pbScr .pbseg i:nth-child(5){margin-left:14px}
 #pbScr .pbseg b{display:block;height:100%;width:0;background:#141210;border-radius:999px}
-#pbScr .pbimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;background:#000;filter:grayscale(1) contrast(1.15) brightness(1.02)}
+#pbScr .pbimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;background:#000;filter:sepia(.22) saturate(1.15) contrast(1.12) brightness(.92) hue-rotate(-6deg)}
 #pbScr .pbs.o{background:transparent;color:#141210;border:3px solid #141210;font-size:18px;padding:13px 26px}
 #pbScr .pbs.o:disabled{background:transparent;color:#a29d97;border-color:#a29d97}
 #pbScr .pbup{margin-top:14px}
@@ -387,11 +388,54 @@
 
   function flash() { var f = $("pbFlash"); if (!f) return; f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); }
 
+  /* ---------- vintage film look: warm faded colour, soft glow, grain, vignette, light leak ---------- */
+  function vintage(c, x) {
+    var W = c.width, H = c.height, im = x.getImageData(0, 0, W, H), d = im.data, i, p, q;
+    // soft blurred copy (shrink + stretch) used for the highlight glow
+    var sm = document.createElement("canvas"); sm.width = Math.max(1, W >> 3); sm.height = Math.max(1, H >> 3);
+    var sx = sm.getContext("2d"); sx.drawImage(c, 0, 0, sm.width, sm.height);
+    var bg = document.createElement("canvas"); bg.width = W; bg.height = H;
+    var bx = bg.getContext("2d"); bx.imageSmoothingEnabled = true; bx.drawImage(sm, 0, 0, W, H);
+    var bd = bx.getImageData(0, 0, W, H).data;
+    var left = Math.random() < .5, leak = .6 + Math.random() * .4, hw = W / 2, hh = H / 2;
+    for (p = 0, i = 0; i < d.length; i += 4, p++) {
+      var px = p % W, py = (p / W) | 0;
+      var r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+      var l = .299 * r + .587 * g + .114 * b;
+      var bl = (.299 * bd[i] + .587 * bd[i + 1] + .114 * bd[i + 2]) / 255;
+      var gl = bl > .72 ? (bl - .72) * .25 : 0;
+      // a little more colour + exposure, then a gentle S-curve with lifted blacks (the "faded film" look)
+      r = (l + (r - l) * 1.08) * .9; g = (l + (g - l) * 1.08) * .9; b = (l + (b - l) * 1.08) * .9;
+      r = r < 0 ? 0 : r > 1 ? 1 : r; g = g < 0 ? 0 : g > 1 ? 1 : g; b = b < 0 ? 0 : b > 1 ? 1 : b;
+      r = r * .5 + r * r * (3 - 2 * r) * .5; g = g * .5 + g * g * (3 - 2 * g) * .5; b = b * .5 + b * b * (3 - 2 * b) * .5;
+      r = .045 + r * .91; g = .045 + g * .91; b = .045 + b * .91;
+      // warm highlights, teal-green shadows
+      var l2 = .299 * r + .587 * g + .114 * b; l2 = l2 < 0 ? 0 : l2 > 1 ? 1 : l2;
+      var sh = (1 - l2) * (1 - l2), hl = l2 * l2;
+      r += hl * .05 - sh * .02; g += hl * .022 + sh * .012; b += -hl * .06 + sh * .034;
+      r *= 1.03; b *= .95;
+      r += gl; g += gl * .8; b += gl * .58;
+      // vignette
+      var dx = (px - hw) / hw, dy = (py - hh) / hh, dd = Math.sqrt(dx * dx + dy * dy) / 1.414;
+      var v = 1 - .5 * Math.pow(dd, 2);
+      r = r * v + (1 - v) * .05; g = g * v + (1 - v) * .02; b = b * v;
+      // film grain (strongest in the mid-tones)
+      var n = (Math.random() - .5) * 2 * .07 * (1 - Math.abs(l2 - .5) * 1.2);
+      r += n + (Math.random() - .5) * .024; g += n + (Math.random() - .5) * .024; b += n + (Math.random() - .5) * .024;
+      // warm light leak along one edge
+      var u = (left ? px / W : 1 - px / W) / .4; u = u < 1 ? 1 - u : 0; q = u * u * .18 * leak;
+      r = r < 0 ? 0 : r > 1 ? 1 : r; g = g < 0 ? 0 : g > 1 ? 1 : g; b = b < 0 ? 0 : b > 1 ? 1 : b;
+      r = 1 - (1 - r) * (1 - q); g = 1 - (1 - g) * (1 - q * .4); b = 1 - (1 - b) * (1 - q * .14);
+      d[i] = r * 255; d[i + 1] = g * 255; d[i + 2] = b * 255;
+    }
+    x.putImageData(im, 0, 0);
+  }
+
   function capture(src) {
     var v = $("pbVid"), c = document.createElement("canvas"); c.width = PW; c.height = PH;
     var x = c.getContext("2d"), vw = src ? src.naturalWidth : v && v.videoWidth, vh = src ? src.naturalHeight : v && v.videoHeight;
     if (!vw || !vh) {
-      var gd = x.createLinearGradient(0, 0, PW, PH); gd.addColorStop(0, "#8a8a8a"); gd.addColorStop(1, "#303030"); x.fillStyle = gd; x.fillRect(0, 0, PW, PH);
+      var gd = x.createLinearGradient(0, 0, PW, PH); gd.addColorStop(0, "#d9a779"); gd.addColorStop(1, "#4a5c58"); x.fillStyle = gd; x.fillRect(0, 0, PW, PH);
       if (st.demo) { x.fillStyle = "#f2f2f2"; x.textAlign = "center"; x.font = '120px "Anton",Impact,sans-serif'; x.fillText(String(st.shots.length + 1), PW / 2, PH / 2 + 40); }
       st.shots.push(c); return;
     }
@@ -399,14 +443,7 @@
     if (sr > tr) { sh = vh; sw = vh * tr; sx = (vw - sw) / 2; sy = 0; } else { sw = vw; sh = vw / tr; sx = 0; sy = (vh - sh) / 2; }
     if (!src) { x.translate(PW, 0); x.scale(-1, 1); } // camera is mirrored like the preview; gallery photos are not
     x.drawImage(src || v, sx, sy, sw, sh, 0, 0, PW, PH);
-    // black & white, a touch of contrast and film grain (done by hand so it works on every browser)
-    var im = x.getImageData(0, 0, PW, PH), d = im.data;
-    for (var i = 0; i < d.length; i += 4) {
-      var g = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
-      g = (g - 128) * 1.15 + 130 + (Math.random() - .5) * 22;
-      d[i] = d[i + 1] = d[i + 2] = g < 0 ? 0 : g > 255 ? 255 : g;
-    }
-    x.putImageData(im, 0, 0);
+    vintage(c, x);
     st.shots.push(c);
   }
 
